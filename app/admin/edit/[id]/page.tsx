@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 
-// ★ Tiptap 에디터 컴포넌트를 동적으로 불러옵니다 (SSR 에러 방지)
-const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), { 
+const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), {
   ssr: false, 
   loading: () => <p className="text-gray-400 p-4 border rounded bg-gray-50">에디터를 불러오는 중입니다...</p> 
 });
@@ -105,7 +104,6 @@ export default function ProductEditPage() {
             <input className="w-full border p-3 rounded mb-6" value={title} onChange={e => setTitle(e.target.value)} required />
             
             <label className="block text-sm font-bold text-gray-700 mb-2">상세 설명 (웹 에디터)</label>
-            {/* ★ 변경됨: Tiptap 에디터 적용 */}
             <div className="mb-6">
               <TiptapEditor content={description} onChange={setDescription} />
             </div>
@@ -125,8 +123,7 @@ export default function ProductEditPage() {
 
           <div className="space-y-4 pt-6 border-t border-gray-200 mt-8">
             <h2 className="text-lg font-bold text-gray-800 mb-2">상세 스펙 (웹 에디터)</h2>
-            <p className="text-xs text-gray-500 mb-4">💡 에디터 툴바의 '표 삽입' 버튼을 이용하거나 엑셀에서 복사해서 붙여넣으세요.</p>
-            {/* ★ 변경됨: Tiptap 에디터 적용 */}
+            <p className="text-xs text-gray-500 mb-4">💡 에디터 툴바의 &apos;표 삽입&apos; 버튼을 이용하거나 엑셀에서 복사해서 붙여넣으세요.</p>
             <div className="mb-6">
               <TiptapEditor content={specHtml} onChange={setSpecHtml} />
             </div>

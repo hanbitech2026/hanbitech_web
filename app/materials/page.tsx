@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import Link from 'next/link';
+import InquiryNav from '@/components/InquiryNav';
 
 export default function MaterialsPage() {
   const [materials, setMaterials] = useState<any[]>([]);
@@ -18,18 +18,7 @@ export default function MaterialsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-20">
-      {/* --- 상단 네비게이션 --- */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="text-3xl font-black text-blue-700 tracking-tighter">HANBI</Link>
-          <div className="hidden md:flex space-x-10 font-bold text-gray-700">
-            <Link href="/about" className="hover:text-blue-600 transition">회사 소개</Link>
-            <Link href="/quote" className="hover:text-blue-600 transition">견적의뢰</Link>
-            <Link href="/materials" className="text-blue-600 transition">자료실</Link>
-            <Link href="/as" className="hover:text-blue-600 transition">A/S의뢰</Link>
-          </div>
-        </div>
-      </nav>
+      <InquiryNav activePath="/materials" />
 
       <main className="max-w-5xl mx-auto px-6 pt-16">
         <div className="mb-10 text-center">
@@ -63,9 +52,9 @@ export default function MaterialsPage() {
                       {new Date(mat.created_at).toLocaleDateString()}
                     </td>
                     <td className="p-4 text-center">
-                      <a 
-                        href={mat.file_url} 
-                        target="_blank" 
+                      <a
+                        href={mat.file_url}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded hover:bg-blue-700 transition"
                       >

@@ -2,26 +2,48 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation'; 
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 
-const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), { 
-  ssr: false, 
-  loading: () => <p className="text-gray-400 p-4 border rounded bg-gray-50">에디터를 불러오는 중입니다...</p> 
+const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), {
+  ssr: false,
+  loading: () => <p className="text-gray-400 p-4 border rounded bg-gray-50">에디터를 불러오는 중입니다...</p>
 });
+
+const PW_STORAGE_KEY = 'hanbi_admin_pw_hash';
+const SESSION_KEY = 'hanbi_admin_auth';
+const DEFAULT_PW = 'admin1234';
+
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 export default function AdminPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'product' | 'featured' | 'material'>('product');
   const [loading, setLoading] = useState(false);
 
-  // --- 데이터 상태 ---
+  // 비밀번호 인증
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [pwInput, setPwInput] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [oldPw, setOldPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [changePwError, setChangePwError] = useState('');
+  const [changePwSuccess, setChangePwSuccess] = useState('');
+
   const [categories, setCategories] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [featuredList, setFeaturedList] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
 
-  // --- [1. 제품 등록용 상태] ---
+  // 제품 등록
   const [level1Id, setLevel1Id] = useState<string>('');
   const [level2Id, setLevel2Id] = useState<string>('');
   const [title, setTitle] = useState('');
@@ -29,12 +51,12 @@ export default function AdminPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [specHtml, setSpecHtml] = useState('');
 
-  // --- [2. 추천 상품 관리용 상태] ---
+  // 추천 상품
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [groupNum, setGroupNum] = useState<number>(1);
   const [sortOrder, setSortOrder] = useState<number>(1);
 
-  // --- [3. 자료실 관리용 상태] ---
+  // 자료실
   const [matLevel1Id, setMatLevel1Id] = useState<string>('');
   const [matLevel2Id, setMatLevel2Id] = useState<string>('');
   const [matProductId, setMatProductId] = useState<string>('');
@@ -42,20 +64,61 @@ export default function AdminPage() {
   const [matType, setMatType] = useState('카탈로그');
   const [matFile, setMatFile] = useState<File | null>(null);
 
-  // 데이터 로드
   useEffect(() => {
-    const fetchData = async () => {
-      const { data: catData } = await supabase.from('categories').select('*').order('id');
-      if (catData) setCategories(catData);
-      
-      const { data: prodData } = await supabase.from('products').select('*').order('id', { ascending: false });
-      if (prodData) setProducts(prodData);
+    const authed = sessionStorage.getItem(SESSION_KEY);
+    if (authed === 'true') setIsAuthenticated(true);
+  }, []);
 
-      fetchFeaturedList();
-      fetchMaterials();
-    };
-    fetchData();
-  }, [activeTab]);
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pwValidation = /^[A-Za-z0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]{4,20}$/;
+    if (!pwValidation.test(pwInput)) {
+      setPwError('비밀번호는 4~20자의 영문, 숫자, 특수문자만 사용 가능합니다.');
+      return;
+    }
+    const inputHash = await hashPassword(pwInput);
+    const storedHash = localStorage.getItem(PW_STORAGE_KEY) || await hashPassword(DEFAULT_PW);
+    if (inputHash === storedHash) {
+      sessionStorage.setItem(SESSION_KEY, 'true');
+      setIsAuthenticated(true);
+      setPwError('');
+    } else {
+      setPwError('비밀번호가 올바르지 않습니다.');
+    }
+    setPwInput('');
+  };
+
+  const handleChangePw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangePwError('');
+    setChangePwSuccess('');
+    const pwValidation = /^[A-Za-z0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]{4,20}$/;
+
+    const oldHash = await hashPassword(oldPw);
+    const storedHash = localStorage.getItem(PW_STORAGE_KEY) || await hashPassword(DEFAULT_PW);
+    if (oldHash !== storedHash) {
+      setChangePwError('현재 비밀번호가 올바르지 않습니다.');
+      return;
+    }
+    if (!pwValidation.test(newPw)) {
+      setChangePwError('새 비밀번호는 4~20자의 영문, 숫자, 특수문자만 사용 가능합니다.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setChangePwError('새 비밀번호와 확인이 일치하지 않습니다.');
+      return;
+    }
+    const newHash = await hashPassword(newPw);
+    localStorage.setItem(PW_STORAGE_KEY, newHash);
+    setChangePwSuccess('비밀번호가 변경되었습니다.');
+    setOldPw(''); setNewPw(''); setConfirmPw('');
+    setTimeout(() => { setShowChangePw(false); setChangePwSuccess(''); }, 1500);
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    setIsAuthenticated(false);
+  };
 
   const fetchFeaturedList = async () => {
     const { data } = await supabase.from('featured_products').select('*, products(title)').order('group_num').order('sort_order');
@@ -67,13 +130,26 @@ export default function AdminPage() {
     if (data) setMaterials(data);
   };
 
-  // --- [로직 1: 제품 등록] ---
+  useEffect(() => {
+    const fetchData = async () => {
+      const { data: catData } = await supabase.from('categories').select('*').order('id');
+      if (catData) setCategories(catData);
+
+      const { data: prodData } = await supabase.from('products').select('*').order('id', { ascending: false });
+      if (prodData) setProducts(prodData);
+
+      fetchFeaturedList();
+      fetchMaterials();
+    };
+    fetchData();
+  }, [activeTab]);
+
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!level2Id) return alert('중분류를 선택해주세요!');
     setLoading(true);
 
-    let uploadedImageUrl = ''; 
+    let uploadedImageUrl = '';
     if (imageFile) {
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
@@ -88,11 +164,11 @@ export default function AdminPage() {
     }
 
     const { data, error } = await supabase.from('products').insert([{
-      category_id: Number(level2Id), 
-      title, 
+      category_id: Number(level2Id),
+      title,
       description,
       image_url: uploadedImageUrl,
-      specifications: { html: specHtml } 
+      specifications: { html: specHtml }
     }]).select();
 
     if (error) {
@@ -104,15 +180,14 @@ export default function AdminPage() {
     setLoading(false);
   };
 
-  // --- [로직 2: 추천 상품 관리] ---
   const handleFeaturedSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProductId) return alert('제품을 선택해주세요!');
     setLoading(true);
-    const { error } = await supabase.from('featured_products').insert([{ 
-      product_id: Number(selectedProductId), 
-      group_num: groupNum, 
-      sort_order: sortOrder 
+    const { error } = await supabase.from('featured_products').insert([{
+      product_id: Number(selectedProductId),
+      group_num: groupNum,
+      sort_order: sortOrder
     }]);
     if (error) alert('등록 실패: ' + error.message);
     else { alert('추천 상품으로 등록되었습니다.'); fetchFeaturedList(); }
@@ -125,7 +200,6 @@ export default function AdminPage() {
     fetchFeaturedList();
   };
 
-  // --- [로직 3: 자료실 관리] ---
   const handleMaterialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!matFile) return alert('파일을 선택해주세요!');
@@ -138,10 +212,10 @@ export default function AdminPage() {
 
     const { data: publicUrlData } = supabase.storage.from('materials').getPublicUrl(fileName);
     const { error: dbError } = await supabase.from('materials').insert([{
-      title: matTitle, 
-      file_type: matType, 
+      title: matTitle,
+      file_type: matType,
       file_url: publicUrlData.publicUrl,
-      product_id: matProductId ? Number(matProductId) : null 
+      product_id: matProductId ? Number(matProductId) : null
     }]);
 
     if (dbError) alert('DB 등록 실패: ' + dbError.message);
@@ -158,17 +232,81 @@ export default function AdminPage() {
     fetchMaterials();
   };
 
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-2xl p-10 w-full max-w-sm">
+          <div className="text-center mb-8">
+            <div className="text-4xl mb-3">🔒</div>
+            <h1 className="text-2xl font-bold text-gray-900">관리자 로그인</h1>
+            <p className="text-sm text-gray-500 mt-1">HANBI 관리자 페이지</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <input
+                type="password"
+                value={pwInput}
+                onChange={e => { setPwInput(e.target.value); setPwError(''); }}
+                placeholder="비밀번호 입력 (4~20자)"
+                maxLength={20}
+                className="w-full border-2 border-gray-200 p-3 rounded-lg text-center text-lg tracking-widest focus:border-blue-500 focus:outline-none"
+                autoFocus
+              />
+              {pwError && <p className="text-red-500 text-sm mt-2 text-center">{pwError}</p>}
+            </div>
+            <button type="submit" className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition text-lg">
+              입장
+            </button>
+          </form>
+          <p className="text-xs text-gray-400 text-center mt-6">초기 비밀번호: admin1234</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 font-sans pb-20">
+      {/* 비밀번호 변경 모달 */}
+      {showChangePw && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-6 text-gray-900">비밀번호 변경</h2>
+            <form onSubmit={handleChangePw} className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">현재 비밀번호</label>
+                <input type="password" value={oldPw} onChange={e => setOldPw(e.target.value)} maxLength={20} className="w-full border-2 border-gray-200 p-3 rounded-lg focus:border-blue-500 focus:outline-none" required />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">새 비밀번호 (4~20자)</label>
+                <input type="password" value={newPw} onChange={e => setNewPw(e.target.value)} maxLength={20} className="w-full border-2 border-gray-200 p-3 rounded-lg focus:border-blue-500 focus:outline-none" required />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">새 비밀번호 확인</label>
+                <input type="password" value={confirmPw} onChange={e => setConfirmPw(e.target.value)} maxLength={20} className="w-full border-2 border-gray-200 p-3 rounded-lg focus:border-blue-500 focus:outline-none" required />
+              </div>
+              {changePwError && <p className="text-red-500 text-sm">{changePwError}</p>}
+              {changePwSuccess && <p className="text-green-600 text-sm font-semibold">{changePwSuccess}</p>}
+              <div className="flex gap-3 pt-2">
+                <button type="submit" className="flex-1 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">변경하기</button>
+                <button type="button" onClick={() => { setShowChangePw(false); setChangePwError(''); setOldPw(''); setNewPw(''); setConfirmPw(''); }} className="flex-1 bg-gray-200 text-gray-700 font-bold py-3 rounded-lg hover:bg-gray-300 transition">취소</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <nav className="bg-gray-900 text-white sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="text-xl font-bold flex items-center gap-2"><span>⚙️</span> HANBI 관리자</div>
-          <Link href="/" className="text-sm bg-gray-700 px-4 py-2 rounded hover:bg-gray-600 transition">홈페이지로</Link>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowChangePw(true)} className="text-sm bg-gray-700 px-4 py-2 rounded hover:bg-gray-600 transition">비밀번호 변경</button>
+            <button onClick={handleLogout} className="text-sm bg-red-700 px-4 py-2 rounded hover:bg-red-600 transition">로그아웃</button>
+            <Link href="/" className="text-sm bg-gray-700 px-4 py-2 rounded hover:bg-gray-600 transition">홈페이지로</Link>
+          </div>
         </div>
       </nav>
 
       <main className="max-w-4xl mx-auto px-6 pt-10">
-        {/* 탭 메뉴 */}
         <div className="flex mb-6 border-b-2 border-gray-200 overflow-x-auto">
           <button onClick={() => setActiveTab('product')} className={`px-8 py-3 text-lg font-bold whitespace-nowrap transition-colors ${activeTab === 'product' ? 'bg-blue-600 text-white rounded-t-lg' : 'text-gray-500 hover:text-blue-600'}`}>1. 새 제품 등록</button>
           <button onClick={() => setActiveTab('featured')} className={`px-8 py-3 text-lg font-bold whitespace-nowrap transition-colors ${activeTab === 'featured' ? 'bg-blue-600 text-white rounded-t-lg' : 'text-gray-500 hover:text-blue-600'}`}>2. 메인 추천상품 관리</button>
@@ -176,8 +314,7 @@ export default function AdminPage() {
         </div>
 
         <div className="bg-white p-8 rounded-b-lg rounded-tr-lg shadow-sm border border-gray-200">
-          
-          {/* [1. 제품 등록 탭] */}
+
           {activeTab === 'product' && (
             <form onSubmit={handleProductSubmit} className="space-y-8">
               <h2 className="text-xl font-bold border-b pb-2 mb-4">새 제품 추가</h2>
@@ -207,7 +344,6 @@ export default function AdminPage() {
             </form>
           )}
 
-          {/* [2. 추천 상품 관리 탭] - 복구됨 */}
           {activeTab === 'featured' && (
             <div className="space-y-8">
               <form onSubmit={handleFeaturedSubmit} className="bg-gray-50 p-6 rounded border space-y-4">
@@ -239,7 +375,6 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* [3. 자료실 관리 탭] - 복구됨 */}
           {activeTab === 'material' && (
             <div className="space-y-8">
               <form onSubmit={handleMaterialSubmit} className="bg-blue-50 p-6 rounded-lg border border-blue-100 space-y-4">

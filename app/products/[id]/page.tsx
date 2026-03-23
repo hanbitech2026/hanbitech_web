@@ -37,7 +37,6 @@ export default function ProductDetailPage() {
     }
   };
 
-  // ★ 유튜브 ID 추출 함수 (파라미터가 붙은 embed 주소 대응)
   const extractVideoId = (url: string) => {
     if (!url) return null;
     const match = url.match(/(?:embed\/|v\/|watch\?v=|youtu\.be\/|watch\?.+&v=)([\w-]{11})/);

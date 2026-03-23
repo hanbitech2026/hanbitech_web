@@ -42,16 +42,6 @@ export default function Home() {
           alt="한비시스템 정밀 파스너 및 조립 자동화 솔루션"
           className="w-full h-auto object-cover max-h-[450px] opacity-90 group-hover:opacity-100 transition-opacity duration-500"
         />
-        {/* 필요한 경우 배너 위에 텍스트를 띄울 수 있도록 준비된 영역입니다. (현재는 주석 처리됨) 
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/60 to-transparent flex flex-col justify-center px-10 md:px-16 pointer-events-none">
-          <h2 className="text-3xl md:text-5xl font-black text-white mb-4 tracking-tight drop-shadow-lg">
-            산업 자동화의 미래를 연결하는<br />HANBI System
-          </h2>
-          <p className="text-blue-50 text-lg md:text-xl font-medium drop-shadow-md">
-            최고의 품질과 기술 혁신으로 고객의 성공을 돕습니다.
-          </p>
-        </div>
-        */}
       </div>
 
       {/* --- Featured Products 섹션 --- */}

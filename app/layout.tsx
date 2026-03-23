@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Sidebar from './Sidebar';
+import TopNav from './TopNav';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
@@ -18,19 +19,7 @@ export default function RootLayout({
       <body className="flex flex-col min-h-screen bg-white text-gray-900 font-sans">
         
         {/* --- 공통 상단 네비게이션 --- */}
-        {/* ★ 변경점: max-w-[1440px]로 넓혀서 좌우 여백을 줄임 */}
-        <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-          <div className="max-w-[1440px] mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-            <Link href="/" className="text-3xl font-black text-blue-700 tracking-tighter">HANBI</Link>
-            <div className="hidden md:flex space-x-10 font-bold text-gray-700">
-              <Link href="/about" className="hover:text-blue-600 transition">회사 소개</Link>
-              <Link href="/quote" className="hover:text-blue-600 transition">견적의뢰</Link>
-              <Link href="/materials" className="hover:text-blue-600 transition">자료실</Link>
-              <Link href="/as" className="hover:text-blue-600 transition">A/S의뢰</Link>
-              <Link href="/admin" className="text-gray-400 hover:text-gray-900 transition text-sm flex items-center">⚙️ 관리자</Link>
-            </div>
-          </div>
-        </nav>
+        <TopNav />
 
         {/* --- 메인 레이아웃: 좌측 메뉴(트리) + 우측 콘텐츠 --- */}
         {/* ★ 변경점: max-w-[1440px] 적용 및 사이드바와의 간격(gap) 조절 */}

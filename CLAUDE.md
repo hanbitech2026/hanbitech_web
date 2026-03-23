@@ -45,3 +45,4 @@ This is a B2B product catalog and inquiry management website for HANBI System (í
 - **Auth:** Supabase Auth Helpers for Next.js; admin routes are protected.
 - **Styling:** Tailwind CSS 4 utility classes throughout; global styles in `app/globals.css`.
 - **Path alias:** `@/*` maps to the project root (configured in `tsconfig.json`).
+

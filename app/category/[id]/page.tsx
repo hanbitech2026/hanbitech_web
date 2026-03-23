@@ -26,9 +26,7 @@ export default function CategoryPage() {
       if (currentCat) {
         setCategoryName(currentCat.name);
 
-        // 2. 카테고리 레벨에 따른 분기 처리
         if (currentCat.level === 1) {
-          // [대분류인 경우] 하위 중분류와 그 제품들을 가져옴
           const { data: subCats } = await supabase
             .from('categories')
             .select('*')
@@ -42,17 +40,16 @@ export default function CategoryPage() {
             .from('products')
             .select('*')
             .in('category_id', subCatIds)
-            .order('id', { ascending: true }); // id 오름차순 정렬
+            .order('id', { ascending: true });
             if (prodData) setProducts(prodData);
           }
         } else {
-          // [중분류인 경우] 본인 제품만 가져옴
-          setSubCategories([currentCat]); 
+          setSubCategories([currentCat]);
           const { data: prodData } = await supabase
             .from('products')
             .select('*')
             .eq('category_id', id)
-            .order('id', { ascending: true }); // id 오름차순 정렬
+            .order('id', { ascending: true });
           if (prodData) setProducts(prodData);
         }
       }
@@ -75,21 +72,14 @@ export default function CategoryPage() {
         <h1 className="text-3xl font-black text-gray-900 mb-2">{categoryName}</h1>
         <p className="text-gray-500 mb-8">한비시스템이 제공하는 {categoryName}의 세부 라인업입니다.</p>
 
-        {/* ▼▼▼ 카테고리 상징 이미지 (원본 비율에 맞게 유동적으로 변함) ▼▼▼ */}
         <div className="w-full rounded-lg overflow-hidden border border-gray-100 bg-gray-50 flex justify-center relative group">
-          <img 
-            /* 이미지 경로는 여기에 맞게 수정해서 사용하세요! */
-            src={`/category-${id}.jpg`} // 예: public 폴더에 category-1.jpg 형식으로 저장할 경우
+          <img
+            src={`/category-${id}.jpg`}
             alt={`${categoryName} 카테고리 대표 이미지`}
-            // w-full과 h-auto를 사용하여 원본 이미지 비율대로 화면을 채우도록 변경했습니다.
             className="w-full h-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity duration-300"
-            // 혹시 이미지가 없을 때 엑스박스가 뜨는걸 방지하려면 아래 에러 처리 추가
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'; // 이미지가 없으면 영역 자체를 숨김 처리
-            }}
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
         </div>
-        {/* ▲▲▲ 카테고리 상징 이미지 영역 ▲▲▲ */}
 
       </div>
 
